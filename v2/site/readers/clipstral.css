@@ -1,0 +1,105 @@
+.clip-scene {
+  --clip-sky: #c7e2f8;
+  --clip-wine: #71354f;
+}
+
+.clip-scene [data-clip-controls] { margin-block: .75rem 1rem; }
+.clip-scene [data-clip-controls][hidden] { display: none; }
+.clip-scene button[aria-pressed="true"] { background: var(--clip-sky); color: #302333; }
+.clip-scene button:focus-visible { outline: 2px solid var(--clip-sky); outline-offset: 3px; }
+
+.clip-frames {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+  max-width: 370px;
+  margin-top: .75rem;
+}
+
+.clip-frame {
+  display: grid;
+  gap: .25rem;
+  font-size: .8rem;
+  text-align: center;
+}
+
+.clip-view {
+  position: relative;
+  display: block;
+  height: 76px;
+  border: 1px solid #9ebedc;
+  border-radius: 5px;
+  background: repeating-linear-gradient(to bottom, #e7f2fc 0 24px, #c4d9ec 24px 25px);
+}
+
+.clip-view i {
+  position: absolute;
+  left: 48%;
+  top: var(--cup-top);
+  width: 14px;
+  height: 13px;
+  border-radius: 2px 2px 5px 5px;
+  background: var(--clip-wine);
+  transform: translateX(-50%);
+}
+
+.clip-view i::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 12px;
+  width: 5px;
+  height: 8px;
+  border: 2px solid var(--clip-wine);
+  border-left: 0;
+  border-radius: 0 5px 5px 0;
+}
+
+.clip-view[data-cup-height="high"] { --cup-top: 5px; }
+.clip-view[data-cup-height="middle"] { --cup-top: 30px; }
+.clip-view[data-cup-height="low"] { --cup-top: 55px; }
+
+.clip-paths { margin: .65rem 0 1rem; }
+.clip-paths > div {
+  display: grid;
+  grid-template-columns: minmax(8em, .7fr) minmax(0, 1.3fr);
+  gap: .5rem;
+  padding: .65rem 0;
+  border-top: 1px solid #7f687a;
+  font-size: .88rem;
+}
+
+.clip-paths dt { font-weight: 700; color: var(--clip-sky); }
+.clip-paths dd { display: grid; gap: .35rem; margin: 0; }
+
+.clip-token-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem;
+}
+
+.clip-patches {
+  display: inline-grid;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #987b91;
+  border-radius: 3px;
+}
+
+.clip-patches i { width: 16px; height: 6px; background: #6c5063; border-radius: 2px; }
+.clip-patches .clip-hit { background: var(--clip-sky); outline: 1px solid white; }
+
+.clip-vector {
+  padding: .18rem .28rem;
+  border-radius: 3px;
+  background: #624759;
+  font-size: .75rem;
+}
+
+.clip-attend { background: var(--clip-sky); color: #302333; font-weight: 700; }
+.clip-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-width: 620px) {
+  .clip-paths > div { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
+}
