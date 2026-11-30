@@ -13,7 +13,7 @@ function parsed(f){
  return {html,nodes,prose:text(parseFragment(html)),annotations:nodes.filter(n=>n.tagName==='annotation').map(text)};
 }
 const compact=parsed(compactReader),serving=parsed(servingReader),agents=parsed(agentsReader);
-for(const[r,total,inline]of[[compact,18,11],[serving,23,10],[agents,18,4]]){
+for(const[r,total,inline]of[[compact,20,11],[serving,23,10],[agents,18,4]]){
  assert.equal(r.nodes.filter(n=>n.tagName==='math').length,total);
  assert.equal((r.html.match(/class="inline-math"/g)||[]).length,inline);
  assert(!r.prose.includes('inlineMath(String.raw'));

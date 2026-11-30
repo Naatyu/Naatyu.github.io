@@ -1,0 +1,59 @@
+import {section, cite} from './topic-tools.js';
+import {texEq} from './math.js';
+import {encodingScene, budgetScenes} from './embeddinggemma-scenes.js';
+
+const report = (label, page) => cite(`https://arxiv.org/pdf/2610.37364v2#page=${page}`, label);
+const docs = 'https://gemma.ai/models/embeddinggemma/multimodal/';
+const config = 'https://huggingface.co/google/embeddinggemma-2/blob/914f7f8/config.json';
+
+export const embeddingGemmaSections = [
+  ['embeddinggemma', 'EmbeddingGemma 2: one item, several modalities'],
+  ['embeddinggemma-training', 'Train the space before tuning the ranking'],
+  ['embeddinggemma-budgets', 'Visual token budget and vector width'],
+];
+
+export function embeddingGemmaContent(link) {
+  return section(...embeddingGemmaSections[0], `
+    <p>How do you search a collection of clips, audio recordings, and documents with one index? In an instructional video search, a clip of a whistling kettle and a question can together specify what to retrieve. The audio supplies the event, the image identifies the object, and the text specifies the task.</p>
+    <p>EmbeddingGemma 2 encodes that whole query as one vector. It separately encodes each candidate with the same weights and stores its vector ahead of time. The model can fuse modalities <em>inside</em> an item. At retrieval time, query and candidate meet only through cosine similarity. This keeps indexing possible and limits how precisely a score can depend on individual token matches. ${report('Report Figure 1 and §§2.1–2.2', 2)}</p>
+    ${encodingScene()}
+    <p>The image path uses a ViT with 16-pixel patches and pools its features into soft tokens of width 768. The audio path takes Mel features, applies two downsampling convolutions and twelve Conformer layers, and emits 25 width-1536 soft tokens per second. Learned adapters map both widths to 512, the text embedding width.</p>
+    <p>Video typically starts at one frame per second. The reported training and evaluation use at most 32 frames per video. For clips with sound, place each frame before its following audio, split audio into one-second chunks, and put a text timestamp before every frame and audio chunk. Sparse frame sampling can leave several audio chunks between frames. All modalities, timestamps and delimiters share the training context of up to 8,192 positions. ${report('Report §2.2', 4)}</p>
+    <p>The 24-layer backbone starts from a Gemma 4 decoder. It switches the attention mask from causal to bidirectional and learns the embedding task without a dedicated mask adaptation stage. The released configuration repeats five sliding-attention layers followed by one full-attention layer, four times. The output head mean-pools contextual tokens, projects from 512 to 768, and normalizes. The report gives 744M parameters for the full model, 271M for text, 439M for text plus vision, and 577M for text plus audio. Those sizes depend on which towers the runtime loads. ${report('Report §§1, 2.1 and 2.4', 2)} · ${cite(config, 'Released configuration')}</p>
+    <h3>Give every layer access to the original mixed tokens</h3>
+    <p>Per-layer embeddings (PLE) give a layer a second path from the original input. Let X be the width-512 sequence after modality adapters. Layer l projects X to its own width-512 input and gates that input with the layer’s current output. The same operation works on text, frame and audio tokens.</p>
+    ${texEq(String.raw`\begin{aligned}
+      P_l &= \operatorname{RMSNorm}(p_l(X)) \\
+      G_l &= \operatorname{GELU}(g_l(H'_l)) \\
+      H_l &= H'_l + \operatorname{RMSNorm}(u_l(G_l \odot P_l)).
+    \end{aligned}`, 'The projections p, g and u are layer-specific. The gate uses GELU. The product is elementwise, and every tensor shown has shape L × 512.')}
+    <p>The projection-only design drops the dedicated PLE vocabulary table. On an intermediate recipe it scores 55.46 overall on MMEB-v2 versus 55.07 with the table. The projection can carry information from media tokens directly, and the experiment supports the smaller design for this recipe. ${report('Report §3.1 and Table 2', 9)}</p>
+    <p>For asymmetric retrieval, apply <code>task: search result | query: {text}</code> to the query and <code>title: {title} | text: {text}</code> to the target text. Use <code>none</code> if the target text has no title. Use the same model version and output width on both sides. Keep the official processor and task prompt with the index configuration. ${report('Report Appendix A', 23)} · ${cite(docs, 'Google multimodal encoding examples')}</p>
+  `) + section(...embeddingGemmaSections[1], `
+    <p>Distillation first aligns the student to the teacher’s coordinates. Contrastive training later arranges neighborhoods for retrieval. The report uses about 2.9T training tokens across three stages.</p>
+    <ol>
+      <li><strong>Text pre-finetuning · ~300B tokens.</strong> Match Gemini Embedding 2 on multilingual query-target tasks, code and text similarity. Add a small contrastive term.</li>
+      <li><strong>Multimodal pre-finetuning · ~2T tokens.</strong> Match the teacher on text, image, audio, video and mixed inputs. Use distillation alone in this stage.</li>
+      <li><strong>Multimodal finetuning · ~600B tokens.</strong> Train with contrastive ranking and the spread-out regularizer. Use ordered relevance lists where available and retain a mixture of modalities.</li>
+    </ol>
+    <p>The vision tower starts from Gemma 4 and trains through both multimodal stages. The inherited audio encoder stays frozen. Starting from the same text-stage checkpoint, training the vision encoder in multimodal pre-finetuning gives 52.27 overall versus 48.18 with frozen vision on MMEB-v2. This experiment directly tests vision unfreezing. ${report('Report §§2.4, 3.3 and Table 4', 10)}</p>
+    <h3>Match embeddings, including the hard negatives</h3>
+    <p>For each query, positive and hard negative, truncate the teacher embedding and normalize it. Minimize squared distance between the student and teacher vector. Average the hard-negative term over the available hard negatives when an example has several. For unit vectors, the per-vector loss also reads as a cosine objective.</p>
+    ${texEq(String.raw`\lVert u-\widetilde u\rVert_2^2=2-2u^\top\widetilde u`, 'u and its teacher target have the same width and unit norm. The dot product compares two versions of the same item, including when the item is a hard negative.')}
+    <h3>Use several kinds of competition</h3>
+    <p>In noise-contrastive estimation, exponentiate each cosine divided by temperature. The numerator is the query’s positive target. The denominator adds hard negatives, other examples’ positives and same-tower pairs. Same-tower terms compare query with query and positive with positive, to discourage the two populations from forming disjoint clusters. The batch mask excludes self-pairs and examples with duplicate queries or duplicate positives.</p>
+    <p>For a list with three ordered positives A, B and C, train A against B, C and the negatives. Train B against C and the negatives, then C against the negatives. This teaches order among relevant items. Small squared-hinge terms also calibrate absolute similarities for tasks that use thresholds.</p>
+    <p>The spread-out term averages squared off-diagonal cosine scores within the query set and within the positive-target set. Squaring penalizes large negative as well as large positive dots. This encourages angular spread. It leaves full distribution shape and approximate nearest-neighbor performance to empirical checks. ${report('Report §2.3, equations 2–6', 5)}</p>
+    <p>Table 3 starts both branches at 52.27 on MMEB-v2. Extra distillation reaches 52.28. An approximately compute-matched finetuning branch reaches 55.46, with most gains in image and video. This compares two recipes together. The individual contributions of same-tower negatives, listwise ranking and spread-out remain open. ${report('Report Table 3', 9)}</p>
+    <p>The released weights average the final checkpoint and an earlier checkpoint from the same finetuning run. For quantization-aware training, the merged float checkpoint then teaches a short quantized run. Q4_C uses per-channel int4 backbone weights. On a Pixel 11 Pro, its reported peak runtime memory including compilation is 191 MB for text, 447 MB for text plus vision, and 567 MB with all towers. These figures describe encoder execution. ${report('Report §2.4 and Table 1', 8)}</p>
+  `) + section(...embeddingGemmaSections[2], `
+    <p>The visual cap controls how much spatial information reaches the backbone per image or frame. Matryoshka Representation Learning (MRL) controls how much of the final vector you store. Training applies the distillation, contrastive and spread-out objectives to nested 128-, 256-, 512- and 768-dimensional prefixes. At retrieval, keep the leading coordinates on both sides and renormalize them for unit-vector dot products.</p>
+    <p>The two controls use separate experiments. The input example uses eight frames and eight one-second audio chunks, plus two delimiters per chunk or frame and two outer sequence tokens. It assumes every frame hits the chosen cap. Add the tokenized timestamps, task prefix and question to get the full sequence length. On the output side, the estimate covers only the raw vector payload in decimal GB. An approximate nearest-neighbor index has additional costs.</p>
+    ${budgetScenes()}
+    <p>Table 5 uses an intermediate checkpoint trained at 280 tokens per image and 140 per frame. Raising the evaluation cap from 280 to 560 lifts visual documents by 4.24 points, while video falls 1.99 points. The authors suggest that long sequences may dilute attention and mean-pooled representations. The experiment measures score changes and leaves the cause open. In a separate Table 5 experiment, training at 70 video tokens helps video at a 70-token evaluation cap, but loses at a 140-token cap. ${report('Report §3.4 and Table 5', 10)} · <a href="${link('models/vision')}#token-budget">Vision token budgets</a></p>
+    <p>The output-width comparison uses the released model with bfloat16 weights and the report’s standard visual caps of 280 per image and 140 per frame. Reducing 768 to 256 dimensions saves two thirds of the raw vector payload while MMEB-v2 overall falls from 59.0 to 56.2. At 128 dimensions it falls to 45.6. A shorter vector changes the search footprint and leaves the input sequence length calculation intact. Weight quantization changes another part of the system. ${report('Report Table 8', 13)}</p>
+    <p>On multilingual spoken retrieval (MSEB), native audio scores 69.54 MRR@10 at 768 dimensions. The same model using automatic speech recognition (ASR) followed by text embedding scores 57.59. At 256 dimensions, native audio still scores 66.76. The native path activates the audio tower, so this result compares pipelines with different runtime costs. Audio specialists still lead on some tasks such as Clotho text-to-audio retrieval. ${report('Report §4.4 and Table 11', 15)}</p>
+    <p>MMEB-v2 covers mixed visual and text tasks. MSEB separately evaluates spoken queries against text passages. To measure the value of sound in the kettle example, a direct test would keep the clip, question, index and output width fixed and remove only the soundtrack. The paper treats evaluation of richer mixed-media search as future work. ${report('Report §§4.3–4.4', 13)} · ${report('Report §5', 15)}</p>
+    <p>At full width, MTEB Code averages 78.68 versus 68.76 for EmbeddingGemma 1. English mean by task type falls from 65.11 to 63.86, and multilingual mean by task type falls from 54.31 to 53.82. Check the task breakdown before using a modality average as a proxy for your workload. Appendix C reports, for example, 91.62 on ViDoRe TabFQuAD and 34.75 on ViDoRe TAT-DQA. ${report('Report Table 1', 8)} · ${report('Report Appendix C, Table 19', 26)}</p>
+  `);
+}

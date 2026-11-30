@@ -28,7 +28,7 @@ for(const [name,label] of [['Vanilla WSD','WSD'],['FG-WSD','FG-WSD']]){const e=o
 for(const phrase of ['at least two epochs','Provenance and learned quality scores','Qwen3-4B-Base and Qwen3-8B-Base','teacher models and the current model','forward-KL teacher supervision','relative gains, not percentage-point','RL from the distilled checkpoint','two through fourteen successes','truncated sequences','AIME averages eight runs','Thinking-2511','multi-turn instruction following','some teachers and evaluators are proprietary'])assert.ok(html.includes(phrase),phrase);
 const document=parse(html),all=[];function visit(n){all.push(n);for(const c of n.childNodes||[])visit(c);}visit(document);
 const attrs=(n,k)=>n.attrs?.find(a=>a.name===k)?.value;
-assert.equal(all.filter(n=>attrs(n,'class')?.split(' ').includes('typeset-equation')).length,7);
+assert.equal(all.filter(n=>attrs(n,'class')?.split(' ').includes('typeset-equation')).length,9);
 assert.ok(!html.includes('katex-error'));
 const visibleText=all.filter(n=>n.nodeName==='#text').map(n=>n.value).join(' ');
 assert.ok(visibleText.includes('student support must cover teacher mass. A mean needs its own denominator.'));

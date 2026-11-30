@@ -1,0 +1,129 @@
+.eg-encoding,
+.eg-budgets {
+  --eg-ink: #302333;
+  --eg-wine: #742d49;
+  --eg-sky: #e6f2fc;
+  --eg-line: #c4b1bf;
+}
+
+.eg-encoding figcaption {
+  font-size: 1rem;
+  margin-bottom: 1rem;
+}
+
+.eg-rail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .6rem;
+  background: var(--eg-ink);
+  padding: .65rem;
+  border-radius: 8px;
+}
+
+.eg-stop {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+  gap: .4rem;
+  padding: .85rem;
+  min-width: 0;
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background: #fcf8fb;
+  color: var(--eg-ink);
+  font-size: .83rem;
+  transition: background-color .25s, border-color .25s;
+}
+
+.eg-stop[data-current] {
+  background: var(--eg-sky);
+  border-color: #8ab9df;
+  box-shadow: inset 3px 0 #742d49;
+}
+
+.eg-compare {
+  padding-top: .35rem;
+  border-top: 1px solid var(--eg-line);
+}
+
+.eg-chip {
+  display: inline-block;
+  padding: .12em .35em;
+  border-radius: 3px;
+  background: #ede5f0;
+  color: var(--eg-ink);
+}
+
+.eg-frame { background: #c6def4; }
+.eg-audio { background: #f0d8e3; }
+
+.eg-sequence {
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+
+.eg-controls {
+  margin-top: 1rem;
+}
+
+.eg-controls input {
+  margin: 0;
+  width: 100%;
+  min-height: 32px;
+  accent-color: var(--eg-wine);
+}
+
+.eg-controls [data-eg-detail] {
+  min-height: 5em;
+}
+
+.eg-encoding .eg-caption {
+  font-size: .82rem;
+}
+
+.eg-budgets:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: .8rem;
+  margin: 1rem 0;
+}
+
+.eg-budgets .topic-scene {
+  margin: 0;
+  min-width: 0;
+}
+
+.eg-budgets select {
+  display: block;
+  max-width: 100%;
+  min-height: 36px;
+  margin-top: .35rem;
+}
+
+.eg-scores {
+  margin: .8rem 0 0;
+  font-variant-numeric: tabular-nums;
+  font-size: .84rem;
+}
+
+.eg-scores div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .5rem;
+  padding: .4rem 0;
+  border-top: 1px solid var(--eg-line);
+}
+
+.eg-scores dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+@media (max-width: 540px) {
+  .eg-rail { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eg-stop { transition: none; }
+}
